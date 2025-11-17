@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Offline Mock — Internet Connection Lost</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #0f1724;
+      --accent: #ff6b6b;
+      --muted: #99a1b3;
+      --text-light: #e6eef8;
+      --text-dark: #081025;
+      --border-color: rgba(255, 255, 255, 0.03);
+      --shadow-color: rgba(2, 6, 23, 0.6);
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, 'Helvetica Neue', Arial, sans-serif;
+      color: var(--text-light);
+    }
+
+    .page {
+      height: 100%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #071028 0%, #0d1530 100%);
+      padding: 16px;
+      box-sizing: border-box; /* (BARU) Mencegah padding membuat scrollbar */
+    }
+
+    .mock {
+      width: 100%;
+      max-width: 880px;
+      background: radial-gradient(ellipse at top left, rgba(255, 255, 255, 0.02), transparent 30%), var(--panel);
+      border-radius: 16px;
+      padding: 36px;
+      box-shadow: 0 10px 30px var(--shadow-color);
+      box-sizing: border-box;
+      
+      /* (BARU) Transisi untuk fade-out */
+      transition: opacity 0.4s ease, visibility 0.4s;
+      visibility: visible;
+      opacity: 1;
+    }
+
+    /* (BARU) Kelas ini akan ditambahkan oleh JS untuk menyembunyikan mock */
+    .mock.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .header {
+      display: flex;
+      gap: 22px;
+      align-items: center;
+    }
+
+    .icon {
+      width: 88px;
+      height: 88px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.02));
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border-color);
+      flex-shrink: 0; /* (BARU) Mencegah icon menyusut */
+    }
+
+    /* (BARU) Menggunakan ikon SVG yang bisa di-styling */
+    .icon-svg {
+      width: 48px;
+      height: 48px;
+      color: var(--text-light);
+      opacity: 0.95;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    p.lead {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .status {
+      margin-top: 22px;
+      display: flex;
+      gap: 18px;
+      align-items: center;
+    }
+
+    .dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--muted);
+      opacity: 0.35;
+      transform: translateY(0);
+      animation: blink 1.25s infinite;
+    }
+
+    .dot:nth-child(2) { animation-delay: .15s; }
+    .dot:nth-child(3) { animation-delay: .3s; }
+
+    @keyframes blink {
+      50% {
+        opacity: 1;
+        transform: translateY(-6px);
+      }
+    }
+
+    .actions {
+      margin-top: 26px;
+      display: flex;
+      flex-wrap: wrap; /* (BARU) Agar tombol rapi di layar kecil */
+      gap: 12px;
+    }
+
+    button {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 10px 16px;
+      border-radius: 10px;
+      color: inherit;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 15px;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+    
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    
+    button:active:not(:disabled) {
+      transform: scale(0.98); /* (BARU) Efek klik */
+    }
+
+    button.primary {
+      background: linear-gradient(90deg, #ff7b7b, #ff6b6b);
+      border: none;
+      color: var(--text-dark);
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgba(255, 107, 107, 0.2);
+      outline-offset: 3px;
+    }
+
+    .hint {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Konten asli di balik overlay */
+    .real {
+      margin-top: 24px;
+      background: var(--text-dark);
+      padding: 20px;
+      border-radius: 10px;
+      color: #bfe7ff;
+    }
+
+    .logo {
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .icon {
+        width: 64px;
+        height: 64px;
+      }
+      .icon-svg {
+        width: 36px;
+        height: 36px;
+      }
+      .mock {
+        padding: 24px;
+      }
+      h1 { font-size: 22px; }
+      p.lead { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page">
+    <div class="mock" id="mock-overlay" role="dialog" aria-labelledby="title">
+      <div class="header">
+        <div class="icon" aria-hidden="true">
+          <svg class="icon-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 4.5C7 4.5 2.7 6.1 0 8.5L12 21.5L24 8.5C21.3 6.1 17 4.5 12 4.5Z" opacity="0.3"/>
+            <path d="M12 9C9.1 9 6.5 10.1 4.7 12.1L12 21.5L19.3 12.1C17.5 10.1 14.9 9 12 9Z" />
+          </svg>
+        </div>
+        <div>
+          <h1 id="title">Internet connection lost</h1>
+          <p class="lead">Sepertinya koneksi internet Anda terputus. Ini adalah halaman demo (mock) untuk menunjukkan tampilan UI.</p>
+          <div class="status">
+            <div class="dots" aria-hidden="true">
+              <div class="dot"></div>
+              <div class="dot"></div>
+              <div class="dot"></div>
+            </div>
+            <div style="color:var(--muted);font-weight:600">Mencoba menyambung…</div>
+          </div>
+          <div class="actions">
+            <button class="primary" id="retry">Retry</button>
+            <button id="showReal">Tampilkan halaman (Demo)</button>
+          </div>
+          <p class="hint">Tips: Ini adalah demo UI. Gunakan secara etis — jangan menipu orang lain atau melakukan penipuan.</p>
+        </div>
+      </div>
+
+      <div class="real" id="realContent" hidden tabindex="-1">
+        <div class="logo">Situs Saya</div>
+        <p>Ini adalah konten asli situs. Overlay offline hanya tampilan sementara. Anda dapat menyesuaikan teks, ikon, atau tombol agar sesuai kebutuhan.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // (BARU) Menjalankan skrip hanya setelah DOM siap
+    document.addEventListener('DOMContentLoaded', function() {
+      
+      // (BARU) Menyimpan elemen dalam variabel agar mudah diakses
+      const mockOverlay = document.getElementById('mock-overlay');
+      const retryButton = document.getElementById('retry');
+      const showRealButton = document.getElementById('showReal');
+      const realContent = document.getElementById('realContent');
+
+      // (BARU) Logika tombol "Retry" yang lebih baik tanpa alert
+      retryButton.addEventListener('click', function() {
+        const btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Mencoba...';
+        
+        // Simulasikan upaya gagal
+        setTimeout(() => {
+          btn.textContent = 'Gagal';
+          btn.style.backgroundColor = '#d9534f'; // Warna error sementara
+        }, 1400);
+
+        // Kembalikan ke normal
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = 'Retry';
+          btn.style.backgroundColor = ''; // Hapus warna error
+        }, 2800);
+      });
+
+      // (BARU) Logika untuk menampilkan konten asli
+      showRealButton.addEventListener('click', function() {
+        // 1. Tambahkan kelas untuk memicu animasi fade-out di CSS
+        mockOverlay.classList.add('is-hidden');
+        
+        // 2. Tampilkan konten asli
+        realContent.hidden = false;
+        
+        // 3. (BARU) Pindahkan fokus keyboard ke konten baru (Aksesibilitas)
+        realContent.focus();
+      });
+
+      // Listener keyboard 'Escape'
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+          // Hanya picu jika overlay masih terlihat
+          if (!mockOverlay.classList.contains('is-hidden')) {
+            showRealButton.click();
+          }
+        }
+      });
+
+    });
+  </script>
+</body>
+</html>
